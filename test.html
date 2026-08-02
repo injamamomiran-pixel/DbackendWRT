@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Socket Test Client</title>
+</head>
+
+<body>
+
+    <h2>WebRTC Socket Test</h2>
+
+
+    <div>
+
+        <label>User ID :</label>
+
+        <input type="number" id="userId">
+
+        <button onclick="login()">Login</button>
+
+    </div>
+
+
+    <br>
+
+
+    <div>
+
+        <label>Receiver ID :</label>
+
+        <input type="number" id="receiverId">
+
+        <button onclick="callUser()">Call</button>
+
+    </div>
+
+
+    <br>
+
+
+    <!-- Call Actions -->
+
+    <div>
+
+        <button onclick="acceptCall()">
+            Accept Call
+        </button>
+
+
+        <button onclick="rejectCall()">
+            Reject Call
+        </button>
+
+
+        <button onclick="endCall()">
+            End Call
+        </button>
+
+    </div>
+
+
+    <br>
+
+
+    <h3>Logs</h3>
+
+    <pre id="logs"></pre>
+
+
+
+<script src="https://cdn.socket.io/4.8.3/socket.io.min.js"></script>
+
+
+<script>
+
+
+const socket = io("http://localhost:8000");
+
+
+const logs = document.getElementById("logs");
+
+
+let incomingCallerId = null;
+
+
+
+function log(message){
+
+    logs.textContent += message + "\n";
+
+}
+
+
+
+// Connected
+
+socket.on("connect",()=>{
+
+    log("Connected");
+    log("Socket ID : "+socket.id);
+
+});
+
+
+
+
+// Login
+
+function login(){
+
+    const userId = Number(
+        document.getElementById("userId").value
+    );
+
+
+    socket.emit("login",userId);
+
+
+    log("Login User : "+userId);
+
+}
+
+
+
+
+
+// Call User
+
+function callUser(){
+
+
+    const callerId = Number(
+        document.getElementById("userId").value
+    );
+
+
+    const receiverId = Number(
+        document.getElementById("receiverId").value
+    );
+
+
+    socket.emit("call-user",{
+
+        callerId,
+        receiverId
+
+    });
+
+
+    log("Calling User : "+receiverId);
+
+
+}
+
+
+
+
+
+
+// Incoming Call
+
+socket.on("incoming-call",(data)=>{
+
+
+    log("========================");
+
+    log("Incoming Call");
+
+    log("Caller : "+data.callerName);
+
+    log("========================");
+
+
+    incomingCallerId = data.callerId;
+
+
+});
+
+
+
+
+
+
+
+// Accept Call
+
+function acceptCall(){
+
+
+    const receiverId = Number(
+        document.getElementById("userId").value
+    );
+
+
+    socket.emit("accept-call",{
+
+
+        callerId: incomingCallerId,
+
+        receiverId: receiverId
+
+
+    });
+
+
+    log("Call Accepted");
+
+
+}
+
+
+
+
+
+
+
+// Reject Call
+
+function rejectCall(){
+
+
+    socket.emit("reject-call",{
+
+
+        callerId: incomingCallerId
+
+
+    });
+
+
+    log("Call Rejected");
+
+
+}
+
+
+
+
+
+
+
+
+// End Call
+
+function endCall(){
+
+
+    const receiverId = Number(
+        document.getElementById("receiverId").value
+    );
+
+
+    socket.emit("end-call",{
+
+
+        receiverId: receiverId
+
+
+    });
+
+
+    log("Call End Request Sent");
+
+
+}
+
+
+
+
+
+
+
+
+// Call Accepted Response
+
+socket.on("call-accepted",(data)=>{
+
+
+    log("✅ Call Accepted by User : "+data.receiverId);
+
+
+});
+
+
+
+
+
+
+// Call Rejected Response
+
+socket.on("call-rejected",()=>{
+
+
+    log("❌ Call Rejected");
+
+
+});
+
+
+
+
+
+
+// Call Ended Response
+
+socket.on("call-ended",()=>{
+
+
+    log("📞 Call Ended");
+
+
+});
+
+
+
+
+
+
+// Call Failed
+
+socket.on("call-failed",(data)=>{
+
+
+    log("FAILED : "+data.message);
+
+
+});
+
+
+
+</script>
+
+
+</body>
+
+</html>
